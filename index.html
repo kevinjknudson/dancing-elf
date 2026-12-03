@@ -2,13 +2,30 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>Dancing Elf</title>
+<title>Merry Christmas Katie</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet">
 <style>
-html,body{margin:0;height:100%;overflow:hidden;background:#0f3d24}
-body{display:grid;place-items:center}
-img{max-width:80vw;max-height:85vh;border-radius:16px;transform-origin:50% 100%;animation:dance 1.6s ease-in-out infinite}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:radial-gradient(ellipse at 50% 30%,#1d6b3e 0%,#0f3d24 55%,#082414 100%);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;
+  font-family:'Mountains of Christmas',Georgia,'Times New Roman',serif;color:#fff;
+  -webkit-tap-highlight-color:transparent;user-select:none}
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+h1{margin:0;font-size:clamp(2.2rem,9vw,5rem);line-height:1.05;text-align:center;
+  color:#fff;text-shadow:0 0 12px rgba(255,255,255,.35),3px 3px 0 #b3001b;
+  min-height:1.1em;padding:0 4vw}
+h1 .w{white-space:nowrap;font-weight:inherit}
+h1 span{display:inline-block;opacity:0;transform:translateY(-.6em) scale(.4) rotate(-12deg)}
+.go h1 span{animation:pop .6s cubic-bezier(.3,1.6,.5,1) forwards}
+@keyframes pop{to{opacity:1;transform:none}}
+.stage{position:relative;z-index:2}
+img{display:block;max-width:82vw;max-height:66vh;border-radius:16px;
+  box-shadow:0 12px 40px rgba(0,0,0,.45);transform-origin:50% 100%}
+.go img{animation:dance 2s ease-in-out infinite}
 @keyframes dance{
 0%,100%{transform:translate(0,0) rotate(0) scale(1)}
 12%{transform:translate(-5%,-3%) rotate(-8deg) scale(.97,1.04)}
@@ -19,7 +36,66 @@ img{max-width:80vw;max-height:85vh;border-radius:16px;transform-origin:50% 100%;
 75%{transform:translate(0,0) skewX(-8deg) scale(1.04,.95)}
 87%{transform:translate(0,-4%) rotateY(180deg)}
 }
+#play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;
+  font:700 clamp(1.3rem,5vw,2rem)/1 'Mountains of Christmas',Georgia,serif;white-space:nowrap;
+  color:#fff;background:#c8102e;border:3px solid #fff;border-radius:999px;
+  padding:.6em 1.2em;cursor:pointer;box-shadow:0 6px 24px rgba(0,0,0,.5);
+  animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{transform:translate(-50%,-50%) scale(1.08)}}
+.go #play{display:none}
+#mute{position:fixed;right:14px;bottom:14px;z-index:5;width:46px;height:46px;border-radius:50%;
+  border:2px solid rgba(255,255,255,.7);background:rgba(0,0,0,.35);color:#fff;font-size:20px;
+  cursor:pointer;display:none}
+.go #mute{display:block}
 </style>
 </head>
-<body><img src="elf.jpg" alt="A dancing elf"></body>
+<body>
+<canvas id="snow"></canvas>
+<h1 aria-live="polite"></h1>
+<div class="stage">
+  <img src="elf.jpg" alt="An elf waving and holding a present">
+  <button id="play" type="button">&#9654; Tap to play</button>
+</div>
+<button id="mute" type="button" aria-label="Mute music">&#128266;</button>
+<audio id="music" src="jingle.mp3" loop preload="auto"></audio>
+<script>
+// Falling snow
+(function(){
+  var c=document.getElementById('snow'),x=c.getContext('2d'),W,H,flakes=[],dpr=Math.min(window.devicePixelRatio||1,2);
+  function size(){W=innerWidth;H=innerHeight;c.width=W*dpr;c.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0)}
+  size();addEventListener('resize',size);
+  function make(anywhere){var r=Math.random()*2.6+.8;return{x:Math.random()*W,y:anywhere?Math.random()*H:-10,r:r,
+    s:r*.45+.35,d:Math.random()*6.283,w:Math.random()*.02+.005,o:Math.random()*.5+.5}}
+  var n=Math.round(Math.min(160,Math.max(60,W*H/9000)));
+  for(var i=0;i<n;i++)flakes.push(make(true));
+  function tick(){
+    x.clearRect(0,0,W,H);x.fillStyle='#fff';
+    for(var i=0;i<flakes.length;i++){var f=flakes[i];
+      f.d+=f.w;f.y+=f.s;f.x+=Math.sin(f.d)*.6;
+      if(f.y>H+10){flakes[i]=make(false);continue}
+      if(f.x>W+10)f.x=-10;if(f.x<-10)f.x=W+10;
+      x.globalAlpha=f.o;x.beginPath();x.arc(f.x,f.y,f.r,0,6.283);x.fill()}
+    requestAnimationFrame(tick)}
+  tick();
+})();
+// Tap to start: music, dance and greeting
+(function(){
+  var msg='Merry Christmas Katie',h=document.querySelector('h1'),a=document.getElementById('music'),
+      m=document.getElementById('mute'),started=false;
+  var k=0;msg.split(' ').forEach(function(word,wi){
+    if(wi)h.appendChild(document.createTextNode(' '));
+    var w=document.createElement('b');w.className='w';
+    word.split('').forEach(function(ch){var s=document.createElement('span');
+      s.textContent=ch;s.style.animationDelay=(.4+k++*.07)+'s';w.appendChild(s)});
+    h.appendChild(w)});
+  function start(){if(started)return;started=true;
+    var p=a.play();if(p&&p.catch)p.catch(function(){});
+    document.body.classList.add('go')}
+  document.getElementById('play').addEventListener('click',start);
+  document.querySelector('.stage').addEventListener('click',start);
+  m.addEventListener('click',function(){a.muted=!a.muted;
+    m.innerHTML=a.muted?'&#128263;':'&#128266;';m.setAttribute('aria-label',a.muted?'Unmute music':'Mute music')});
+})();
+</script>
+</body>
 </html>
