@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Dancing Elf</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0f3d24}
+body{display:grid;place-items:center}
+img{max-width:80vw;max-height:85vh;border-radius:16px;transform-origin:50% 100%;animation:dance 1.6s ease-in-out infinite}
+@keyframes dance{
+0%,100%{transform:translate(0,0) rotate(0) scale(1)}
+12%{transform:translate(-5%,-3%) rotate(-8deg) scale(.97,1.04)}
+25%{transform:translate(0,0) rotate(0) scale(1.05,.94)}
+37%{transform:translate(5%,-3%) rotate(8deg) scale(.97,1.04)}
+50%{transform:translate(0,0) rotate(0) scale(1.05,.94)}
+62%{transform:translate(0,-6%) skewX(8deg)}
+75%{transform:translate(0,0) skewX(-8deg) scale(1.04,.95)}
+87%{transform:translate(0,-4%) rotateY(180deg)}
+}
+</style>
+</head>
+<body><img src="elf.jpg" alt="A dancing elf"></body>
+</html>
