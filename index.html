@@ -63,6 +63,28 @@ h1 span{display:inline-block;opacity:0;transform:translateY(-.6em) scale(.4) rot
   border:2px solid rgba(255,255,255,.7);background:rgba(0,0,0,.35);color:#fff;font-size:20px;
   cursor:pointer;display:none}
 .go #mute{display:block}
+
+#nsfw{position:fixed;left:14px;bottom:14px;z-index:6;display:flex;align-items:center;gap:10px;
+  padding:8px 14px 8px 10px;border-radius:999px;border:2px solid rgba(255,255,255,.7);
+  background:rgba(0,0,0,.4);color:#fff;cursor:pointer;font:700 15px/1 system-ui,-apple-system,Segoe UI,sans-serif;
+  letter-spacing:.02em}
+#nsfw .sw{position:relative;width:40px;height:22px;border-radius:11px;background:#6b6b6b;transition:background .2s;flex:none}
+#nsfw .sw::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .2s}
+#nsfw[aria-checked="true"] .sw{background:#c8102e}
+#nsfw[aria-checked="true"] .sw::after{transform:translateX(18px)}
+#parchment{position:fixed;left:50%;bottom:9vh;z-index:4;width:min(84vw,340px);box-sizing:border-box;
+  padding:34px 28px 30px;text-align:center;color:#3b2410;pointer-events:none;
+  font-family:Georgia,'Times New Roman',serif;
+  background:radial-gradient(ellipse at 30% 20%,#f7e7bd 0%,#ecd39a 55%,#d6b574 100%);
+  clip-path:polygon(0 3%,4% 0,10% 2%,18% 0,27% 2%,36% 0,46% 2%,55% 0,64% 2%,74% 0,84% 2%,93% 0,100% 3%,98% 14%,100% 26%,98% 38%,100% 50%,98% 62%,100% 74%,98% 86%,100% 97%,94% 100%,86% 98%,76% 100%,66% 98%,56% 100%,46% 98%,36% 100%,26% 98%,16% 100%,7% 98%,0 97%,2% 85%,0 72%,2% 60%,0 48%,2% 36%,0 24%,2% 12%);
+  filter:drop-shadow(0 10px 18px rgba(0,0,0,.5));
+  opacity:0;transform:translateX(-50%) translateY(30px) rotate(-3deg) scale(.7);visibility:hidden;
+  transition:opacity .35s,transform .45s cubic-bezier(.3,1.5,.5,1),visibility 0s .45s}
+#parchment.show{opacity:1;transform:translateX(-50%) rotate(-3deg);visibility:visible;transition-delay:0s}
+#parchment h2{margin:0 0 6px;font:700 clamp(2rem,9vw,2.6rem)/1.05 'Mountains of Christmas',Georgia,serif;color:#7a1020}
+#parchment .rule{height:2px;margin:6px auto 12px;width:70%;background:linear-gradient(90deg,transparent,#7a5a2a,transparent)}
+#parchment .name{font-style:italic;font-size:1.35rem}
+#parchment .count{margin-top:14px;font-size:.85rem;color:#5b3d1c;letter-spacing:.04em}
 </style>
 </head>
 <body>
@@ -84,6 +106,12 @@ h1 span{display:inline-block;opacity:0;transform:translateY(-.6em) scale(.4) rot
   <button id="play" type="button">&#9654; Tap to play</button>
 </div>
 <button id="mute" type="button" aria-label="Mute music">&#128266;</button>
+<button id="nsfw" type="button" role="switch" aria-checked="false"><span class="sw"></span><span>NSFW Version</span></button>
+<div id="parchment" aria-live="polite" aria-hidden="true">
+  <h2>Naughty List</h2><div class="rule"></div>
+  <div class="name">- Katie Dewald</div>
+  <div class="count">Toggled <b id="nsfw-count">0</b> <span id="nsfw-unit">times</span></div>
+</div>
 <audio id="music" src="jingle.mp3" loop preload="auto"></audio>
 <script>
 // Falling snow
@@ -122,6 +150,18 @@ h1 span{display:inline-block;opacity:0;transform:translateY(-.6em) scale(.4) rot
   document.querySelector('.stage').addEventListener('click',start);
   m.addEventListener('click',function(){a.muted=!a.muted;
     m.innerHTML=a.muted?'&#128263;':'&#128266;';m.setAttribute('aria-label',a.muted?'Unmute music':'Mute music')});
+})();
+// NSFW Version prank toggle
+(function(){
+  var b=document.getElementById('nsfw'),p=document.getElementById('parchment'),n=document.getElementById('nsfw-count'),c=0;
+  try{c=parseInt(localStorage.getItem('nsfwCount'),10)||0}catch(e){}
+  function show(){n.textContent=c;document.getElementById('nsfw-unit').textContent=c===1?'time':'times'}
+  show();
+  b.addEventListener('click',function(){
+    var on=b.getAttribute('aria-checked')!=='true';
+    b.setAttribute('aria-checked',on);p.classList.toggle('show',on);p.setAttribute('aria-hidden',!on);
+    if(on){c++;show();try{localStorage.setItem('nsfwCount',c)}catch(e){}}
+  });
 })();
 </script>
 </body>
