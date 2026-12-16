@@ -52,13 +52,9 @@ h1 span{display:inline-block;opacity:0;transform:translateY(-.6em) scale(.4) rot
 @keyframes kickL{0%,45%,100%{transform:none}20%{transform:rotate(18deg) translateY(-2%)}}
 @keyframes kickR{0%,50%,95%,100%{transform:none}70%{transform:rotate(-18deg) translateY(-2%)}}
 @keyframes spin{0%,82%{transform:none}91%{transform:translateY(-10%) rotateY(180deg)}100%{transform:rotateY(360deg)}}
-#play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;
-  font:700 clamp(1.3rem,5vw,2rem)/1 'Mountains of Christmas',Georgia,serif;white-space:nowrap;
-  color:#fff;background:#c8102e;border:3px solid #fff;border-radius:999px;
-  padding:.6em 1.2em;cursor:pointer;box-shadow:0 6px 24px rgba(0,0,0,.5);
-  animation:pulse 1.4s ease-in-out infinite}
-@keyframes pulse{50%{transform:translate(-50%,-50%) scale(1.08)}}
-.go #play{display:none}
+
+#hint{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:5;padding:8px 16px;border-radius:999px;background:rgba(0,0,0,.45);color:#fff;border:2px solid rgba(255,255,255,.6);font:700 14px/1 system-ui,sans-serif;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .4s}
+#hint.on{opacity:1}
 #mute{position:fixed;right:14px;bottom:14px;z-index:5;width:46px;height:46px;border-radius:50%;
   border:2px solid rgba(255,255,255,.7);background:rgba(0,0,0,.35);color:#fff;font-size:20px;
   cursor:pointer;display:none}
@@ -67,7 +63,9 @@ h1 span{display:inline-block;opacity:0;transform:translateY(-.6em) scale(.4) rot
 #nsfw{position:fixed;left:14px;bottom:14px;z-index:6;display:flex;align-items:center;gap:10px;
   padding:8px 14px 8px 10px;border-radius:999px;border:2px solid rgba(255,255,255,.7);
   background:rgba(0,0,0,.4);color:#fff;cursor:pointer;font:700 15px/1 system-ui,-apple-system,Segoe UI,sans-serif;
-  letter-spacing:.02em}
+  letter-spacing:.02em;
+  opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .9s,transform .9s,visibility 0s .9s}
+#nsfw.ready{opacity:1;visibility:visible;transform:none;transition-delay:0s}
 #nsfw .sw{position:relative;width:40px;height:22px;border-radius:11px;background:#6b6b6b;transition:background .2s;flex:none}
 #nsfw .sw::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .2s}
 #nsfw[aria-checked="true"] .sw{background:#c8102e}
@@ -105,7 +103,6 @@ h1 span{display:inline-block;opacity:0;transform:translateY(-.6em) scale(.4) rot
       </div>
     </div></div>
   </div>
-  <button id="play" type="button">&#9654; Tap to play</button>
 </div>
 <button id="mute" type="button" aria-label="Mute music">&#128266;</button>
 <button id="nsfw" type="button" role="switch" aria-checked="false"><span class="sw"></span><span>NSFW Version</span></button>
@@ -116,6 +113,7 @@ h1 span{display:inline-block;opacity:0;transform:translateY(-.6em) scale(.4) rot
   <img class="claus" src="claus.jpg" alt="Mr. and Mrs. Claus, looking disappointed">
   <div class="count">Toggled <b id="nsfw-count">0</b> <span id="nsfw-unit">times</span></div>
 </div>
+<div id="hint">&#127925; Tap anywhere for music</div>
 <audio id="music" src="jingle.mp3" loop preload="auto"></audio>
 <script>
 // Falling snow
@@ -137,23 +135,30 @@ h1 span{display:inline-block;opacity:0;transform:translateY(-.6em) scale(.4) rot
     requestAnimationFrame(tick)}
   tick();
 })();
-// Tap to start: music, dance and greeting
+// Greeting and dance start on open; music starts as soon as the browser allows it
 (function(){
   var msg='Merry Christmas Katie',h=document.querySelector('h1'),a=document.getElementById('music'),
-      m=document.getElementById('mute'),started=false;
+      m=document.getElementById('mute'),hint=document.getElementById('hint'),icon=function(){
+        var off=a.paused||a.muted;m.innerHTML=off?'&#128263;':'&#128266;';m.setAttribute('aria-label',off?'Play music':'Mute music')};
   var k=0;msg.split(' ').forEach(function(word,wi){
     if(wi)h.appendChild(document.createTextNode(' '));
     var w=document.createElement('b');w.className='w';
     word.split('').forEach(function(ch){var s=document.createElement('span');
       s.textContent=ch;s.style.animationDelay=(.4+k++*.07)+'s';w.appendChild(s)});
     h.appendChild(w)});
-  function start(){if(started)return;started=true;
-    var p=a.play();if(p&&p.catch)p.catch(function(){});
-    document.body.classList.add('go')}
-  document.getElementById('play').addEventListener('click',start);
-  document.querySelector('.stage').addEventListener('click',start);
-  m.addEventListener('click',function(){a.muted=!a.muted;
-    m.innerHTML=a.muted?'&#128263;':'&#128266;';m.setAttribute('aria-label',a.muted?'Unmute music':'Mute music')});
+  document.body.classList.add('go');
+  function tryPlay(){var p=a.play();if(p&&p.catch)p.catch(function(){hint.classList.add('on');icon()})}
+  a.addEventListener('playing',function(){hint.classList.remove('on');icon()});
+  a.addEventListener('pause',icon);
+  tryPlay();
+  function gesture(e){if(e.target&&e.target.closest&&e.target.closest('#mute'))return;
+    if(a.paused&&!a.muted)tryPlay();
+    if(!a.paused){removeEventListener('pointerdown',gesture);removeEventListener('keydown',gesture)}}
+  addEventListener('pointerdown',gesture);addEventListener('keydown',gesture);
+  m.addEventListener('click',function(){
+    if(a.paused){a.muted=false;tryPlay()}else a.muted=!a.muted;icon()});
+  icon();
+  setTimeout(function(){document.getElementById('nsfw').classList.add('ready')},4000);
 })();
 // NSFW Version prank toggle
 (function(){
